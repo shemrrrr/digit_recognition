@@ -1,0 +1,131 @@
+import numpy as np
+from tensorflow.keras.datasets import mnist
+
+(x_train, y_train), (x_test, y_test) = mnist.load_data()
+#X_train: (60000, 28, 28)
+#Y_train: (60000,)
+#X_test:  (10000, 28, 28)
+#Y_test:  (10000,)
+
+x_train = (x_train.reshape(x_train.shape[0], -1) / 255.0).astype('float32')
+x_test = (x_test.reshape(x_test.shape[0], -1) / 255.0).astype('float32')
+#X_train: (60000, 784)
+#X_test:  (10000, 784)
+
+def one_hot(Y, num_classes):
+    y_one_hot = np.zeros((Y.shape[0], num_classes))
+    y_one_hot[np.arange(Y.shape[0]), Y] = 1
+    return y_one_hot
+y_train = one_hot(y_train, 10)
+y_test = one_hot(y_test, 10)
+#Y_train: (60000, 10)
+#Y_test: (10000, 10)
+
+class Neural_Network:
+    def __init__(self, num_hidden_layers,):
+        self.num_hidden_layers = num_hidden_layers
+        self.layers = [784] #784 is the input layer
+        self.w = []
+        self.b = []
+        self.z = []
+        self.a = []
+        self.errors = []
+        self.dw = []
+        self.db = []
+            
+    def unit_parameters(self):
+        for layer in range(1, self.num_hidden_layers + 1):
+            num_neurons = int(input(f"how many neurons in {layer} layer:"))
+            self.layers.append(num_neurons)
+        self.layers.append(10) #output layer
+        
+        for layer in range(len(self.layers) - 1):
+            self.w.append(np.random.randn(self.layers[layer+1], self.layers[layer]) * np.sqrt(2. / self.layers[layer])) # "He initialyzation", makes the learning more stable
+        for layer in range(1, len(self.layers)):
+            self.b.append(np.zeros((self.layers[layer],1)))
+    
+    def ReLU(self, z): # for hidden layers
+        return np.maximum(0, z)
+    
+    def Softmax(self, z): # for output layer
+        expZ = np.exp(z - np.max(z, axis=0, keepdims=True))
+        return expZ / np.sum(expZ, axis=0, keepdims=True)
+    
+    def derivative_ReLU(self, z):
+        return z > 0
+    
+    def forward_prop(self, x):
+        self.a.append(x)
+        for layer in range(len(self.layers) - 2):
+            self.z.append(np.dot(self.w[layer], self.a[-1]) + self.b[layer])
+            self.a.append(self.ReLU(self.z[-1]))
+        self.z.append(np.dot(self.w[-1], self.a[-1]) + self.b[-1])
+        self.a.append(self.Softmax(self.z[-1]))
+    
+    def back_prop(self, y):
+        self.errors.insert(0, self.a[-1] - y)
+        for layer in range(1, len(self.layers) - 1):
+            self.errors.insert(0, np.dot(self.w[-layer].T, self.errors[0]) * self.derivative_ReLU(self.z[-layer-1]))
+        
+    def parameters_updating(self, x, learning_rate):
+        m = x.shape[1]  # Batch size
+        
+        # Average gradients over the batch
+        for layer in range(len(self.layers) - 1):
+            self.dw.append((1/m) * np.dot(self.errors[layer], self.a[layer].T))
+            self.db.append((1/m) * np.sum(self.errors[layer], axis=1, keepdims=True))
+        
+        # updating weights
+        for layer in range(len(self.layers) - 1):
+            self.w[layer] -= learning_rate * self.dw[layer]
+            self.b[layer] -= learning_rate * self.db[layer]
+            
+    def clear_all(self):
+        self.z.clear()
+        self.a.clear()
+        self.errors.clear()
+        self.dw.clear()
+        self.db.clear()
+             
+    def gradient_descent(self):
+        self.unit_parameters()
+        print('training network...')
+        initial_learning_rate = 0.1
+        decay_rate = 0.8
+        num_epochs = 7
+        batch_size = 32
+        
+        for epoch in range (num_epochs):
+            learning_rate = initial_learning_rate * (decay_rate ** epoch)
+            indices = np.arange(60000)
+            np.random.shuffle(indices)
+            x_train_shuffled = x_train[indices]
+            y_train_shuffled = y_train[indices]
+            
+            for i in range(0, x_train.shape[0], batch_size):
+                x = x_train_shuffled[i:i+batch_size,:].T
+                y = y_train_shuffled[i:i+batch_size,:].T
+                self.forward_prop(x)
+                self.back_prop(y)
+                self.parameters_updating(x, learning_rate)
+                self.clear_all()
+                
+    def testing(self):
+        right_answers = 0
+        for i in range(10000):
+            x = x_test[i,:].reshape(-1,1)
+            y = y_test[i,:].reshape(-1,1)
+            self.forward_prop(x)
+            if np.argmax(self.a[-1]) == np.argmax(y):
+                right_answers += 1
+        accuracy = right_answers / 10000
+        return accuracy
+            
+    def __call__(self, *args, **kwds):
+        self.gradient_descent()
+        accuracy = self.testing()
+        print('accuracy: ', accuracy)
+        
+num_hidden_layers = int(input('how many hidden layers to add in neural network: '))
+nn = Neural_Network(num_hidden_layers=num_hidden_layers)
+nn()
