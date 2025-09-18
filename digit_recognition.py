@@ -34,10 +34,12 @@ class Neural_Network:
         self.errors = []
         self.dw = []
         self.db = []
+        self.vw = [] #v for velocity
+        self.vb = []
             
     def unit_parameters(self):
         for layer in range(1, self.num_hidden_layers + 1):
-            num_neurons = int(input(f"how many neurons in {layer} layer:"))
+            num_neurons = int(input(f"how many neurons in {layer} layer: "))
             self.layers.append(num_neurons)
         self.layers.append(10) #output layer
         
@@ -45,6 +47,10 @@ class Neural_Network:
             self.w.append(np.random.randn(self.layers[layer+1], self.layers[layer]) * np.sqrt(2. / self.layers[layer])) # "He initialyzation", makes the learning more stable
         for layer in range(1, len(self.layers)):
             self.b.append(np.zeros((self.layers[layer],1)))
+            
+        for layer in range(len(self.layers) - 1):
+            self.vw.append(np.zeros_like(self.w[layer]))
+            self.vb.append(np.zeros_like(self.b[layer]))
     
     def ReLU(self, z): # for hidden layers
         return np.maximum(0, z)
@@ -69,7 +75,7 @@ class Neural_Network:
         for layer in range(1, len(self.layers) - 1):
             self.errors.insert(0, np.dot(self.w[-layer].T, self.errors[0]) * self.derivative_ReLU(self.z[-layer-1]))
         
-    def parameters_updating(self, x, learning_rate):
+    def parameters_updating(self, x, learning_rate, momentum):
         m = x.shape[1]  # Batch size
         
         # Average gradients over the batch
@@ -77,10 +83,13 @@ class Neural_Network:
             self.dw.append((1/m) * np.dot(self.errors[layer], self.a[layer].T))
             self.db.append((1/m) * np.sum(self.errors[layer], axis=1, keepdims=True))
         
-        # updating weights
+        # updating weights with momentum optimization
         for layer in range(len(self.layers) - 1):
-            self.w[layer] -= learning_rate * self.dw[layer]
-            self.b[layer] -= learning_rate * self.db[layer]
+            self.vw[layer] = momentum * self.vw[layer] - learning_rate * self.dw[layer]
+            self.vb[layer] = momentum * self.vb[layer] - learning_rate * self.db[layer]
+            
+            self.w[layer] += self.vw[layer]
+            self.b[layer] += self.vb[layer]
             
     def clear_all(self):
         self.z.clear()
@@ -91,12 +100,13 @@ class Neural_Network:
              
     def gradient_descent(self):
         self.unit_parameters()
-        print('training network...')
         initial_learning_rate = 0.1
-        decay_rate = 0.6
-        num_epochs = 10
+        momentum = 0.9
+        decay_rate = 0.8
+        num_epochs = 15
         batch_size = 32
         
+        print("Training network...")
         for epoch in range (num_epochs):
             learning_rate = initial_learning_rate * (decay_rate ** epoch)
             indices = np.arange(60000)
@@ -109,7 +119,7 @@ class Neural_Network:
                 y = y_train_shuffled[i:i+batch_size,:].T
                 self.forward_prop(x)
                 self.back_prop(y)
-                self.parameters_updating(x, learning_rate)
+                self.parameters_updating(x, learning_rate, momentum)
                 self.clear_all()
                 
     def testing(self):
@@ -187,12 +197,14 @@ class DrawApp:
 
 if __name__ == "__main__":
     num_hidden_layers = int(input('how many hidden layers to add in neural network: '))
+    while num_hidden_layers < 0:
+        print("invalid input, try again")
+        num_hidden_layers = int(input('how many hidden layers to add in neural network: '))
+        
     nn = Neural_Network(num_hidden_layers=num_hidden_layers)
     nn() #training
-    print("Training network...")
-    print("Done. Do you want to test your NN with draw pad? (Y/N) ")
-    ans = input()
-    if ans == "Y" or "y":
+    ans = input("Done. Do you want to test your NN with draw pad? (Y/N) ")
+    if ans == "Y" or ans == "y":
         print("Launching draw pad.")
         DrawApp()
         try:
@@ -201,4 +213,5 @@ if __name__ == "__main__":
             DrawApp.pred_label.config(text=f"Prediction: {pred}")
         except:
             pass
-    
+    else:
+         pass
