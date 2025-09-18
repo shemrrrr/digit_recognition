@@ -1,5 +1,7 @@
 import numpy as np
 from tensorflow.keras.datasets import mnist
+import tkinter as tk
+from PIL import Image, ImageDraw, ImageOps
 
 (x_train, y_train), (x_test, y_test) = mnist.load_data()
 #X_train: (60000, 28, 28)
@@ -91,8 +93,8 @@ class Neural_Network:
         self.unit_parameters()
         print('training network...')
         initial_learning_rate = 0.1
-        decay_rate = 0.8
-        num_epochs = 7
+        decay_rate = 0.6
+        num_epochs = 10
         batch_size = 32
         
         for epoch in range (num_epochs):
@@ -126,6 +128,77 @@ class Neural_Network:
         accuracy = self.testing()
         print('accuracy: ', accuracy)
         
-num_hidden_layers = int(input('how many hidden layers to add in neural network: '))
-nn = Neural_Network(num_hidden_layers=num_hidden_layers)
-nn()
+
+class DrawApp:
+    def __init__(self):
+
+        self.root = tk.Tk()
+        self.root.title("Draw a digit")
+
+        self.canvas_size = 420
+        self.cell = 10  # brush radius
+
+        # PIL image for grabbing the drawing
+        self.image = Image.new("L", (self.canvas_size, self.canvas_size), color=255)
+        self.draw  = ImageDraw.Draw(self.image)
+
+        self.canvas = tk.Canvas(self.root,
+                                width=self.canvas_size, height=self.canvas_size,
+                                bg='white')
+        self.canvas.pack(padx=10, pady=10)
+        self.canvas.bind("<B1-Motion>", self.paint)
+
+        btn_frame = tk.Frame(self.root)
+        btn_frame.pack(pady=5)
+        tk.Button(btn_frame, text="Clear",  command=self.clear).pack(side='left', padx=5)
+        tk.Button(btn_frame, text="Submit", command=self.submit).pack(side='left', padx=5)
+
+        self.pred_label = tk.Label(self.root, text="Prediction: ?", font=("Helvetica",16))
+        self.pred_label.pack(pady=5)
+
+        self.root.mainloop()
+        self.arr
+
+    def paint(self, event):
+        x, y = event.x, event.y
+        # draw on Tk canvas
+        self.canvas.create_oval(x-self.cell, y-self.cell,
+                                x+self.cell, y+self.cell,
+                                fill='black', outline='black')
+        # draw on PIL image
+        self.draw.ellipse([x-self.cell, y-self.cell,
+                           x+self.cell, y+self.cell],
+                          fill=0)
+
+    def clear(self):
+        self.canvas.delete("all")
+        self.draw.rectangle([0,0,self.canvas_size,self.canvas_size], fill=255)
+        self.pred_label.config(text="Prediction: ?")
+
+    def submit(self):
+        # downsample to 28*28, invert (white background->0, ink->1.0), normalize
+        img28 = self.image.resize((28, 28), Image.Resampling.BILINEAR)
+        img28 = ImageOps.invert(img28)
+        self.arr  = (np.array(img28) / 255.).astype('float32').reshape(784,1)
+        self.arr = (self.arr>0.5)
+        nn.forward_prop(self.arr)
+        pred = np.argmax(nn.a[-1])
+        self.pred_label.config(text=f"Prediction: {pred}")
+
+if __name__ == "__main__":
+    num_hidden_layers = int(input('how many hidden layers to add in neural network: '))
+    nn = Neural_Network(num_hidden_layers=num_hidden_layers)
+    nn() #training
+    print("Training network...")
+    print("Done. Do you want to test your NN with draw pad? (Y/N) ")
+    ans = input()
+    if ans == "Y" or "y":
+        print("Launching draw pad.")
+        DrawApp()
+        try:
+            nn.forward_prop(DrawApp.arr)
+            pred = np.argmax(nn.a[-1])
+            DrawApp.pred_label.config(text=f"Prediction: {pred}")
+        except:
+            pass
+    
