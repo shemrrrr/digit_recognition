@@ -100,11 +100,11 @@ class Neural_Network:
              
     def gradient_descent(self):
         self.unit_parameters()
-        initial_learning_rate = 0.1
+        initial_learning_rate = 0.01
         momentum = 0.9
-        decay_rate = 0.8
-        num_epochs = 15
-        batch_size = 32
+        decay_rate = 0.95    
+        num_epochs = 25
+        batch_size = 64
         
         print("Training network...")
         for epoch in range (num_epochs):
