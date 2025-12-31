@@ -4,15 +4,15 @@ import tkinter as tk
 from PIL import Image, ImageDraw, ImageOps
 
 (x_train, y_train), (x_test, y_test) = mnist.load_data()
-#X_train: (60000, 28, 28)
-#Y_train: (60000,)
-#X_test:  (10000, 28, 28)
-#Y_test:  (10000,)
+#x_train: (60000, 28, 28)
+#y_train: (60000,)
+#x_test:  (10000, 28, 28)
+#y_test:  (10000,)
 
 x_train = (x_train.reshape(x_train.shape[0], -1) / 255.0).astype('float32')
 x_test = (x_test.reshape(x_test.shape[0], -1) / 255.0).astype('float32')
-#X_train: (60000, 784)
-#X_test:  (10000, 784)
+#x_train: (60000, 784)
+#y_test:  (10000, 784)
 
 def one_hot(Y, num_classes):
     y_one_hot = np.zeros((Y.shape[0], num_classes))
@@ -20,8 +20,8 @@ def one_hot(Y, num_classes):
     return y_one_hot
 y_train = one_hot(y_train, 10)
 y_test = one_hot(y_test, 10)
-#Y_train: (60000, 10)
-#Y_test: (10000, 10)
+#y_train: (60000, 10)
+#y_test: (10000, 10)
 
 class Neural_Network:
     def __init__(self, num_hidden_layers,):
@@ -190,7 +190,6 @@ class DrawApp:
         img28 = self.image.resize((28, 28), Image.Resampling.BILINEAR)
         img28 = ImageOps.invert(img28)
         self.arr  = (np.array(img28) / 255.).astype('float32').reshape(784,1)
-        self.arr = (self.arr>0.5)
         nn.forward_prop(self.arr)
         pred = np.argmax(nn.a[-1])
         self.pred_label.config(text=f"Prediction: {pred}")
