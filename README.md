@@ -6,7 +6,7 @@ This project implements a custom Neural Network from scratch (using NumPy) to re
 
 It also features a Tkinter GUI where you can draw digits and get real-time predictions. (this part was vibecoded tbh)
 
-Note: this proj was primirly made for my better understending of how MLP works, to train coding and just for fun :)
+Note: this proj was primarily made for my better understending of how MLP works, to train coding and just for fun :)
 
 Note 2: the architecture is unchangeable (except num of layers and neurons) or hard changeable.
 
